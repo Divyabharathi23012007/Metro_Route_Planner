@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chennai Metro Route Planner</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        h1, h4 {
+            color: #2c3e50;
+            text-align: center;
+        }
+        .station-select {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        select, button {
+            padding: 8px;
+            font-size: 16px;
+            flex: 1;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        #path-details {
+            margin: 20px 0;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+        }
+        .path-item {
+            padding: 8px;
+            margin: 5px 0;
+            border-left: 3px solid #3498db;
+            background-color: white;
+        }
+        .line-change {
+            color: #e74c3c;
+            font-weight: bold;
+            margin: 10px 0;
+            padding-left: 15px;
+        }
+        .loading {
+            text-align: center;
+            margin: 20px 0;
+            font-style: italic;
+            color: #7f8c8d;
+        }
+        .error {
+            color: #e74c3c;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>Chennai Metro Route Planner</h1>
+    <p style="text-align: center; color: #7f8c8d;">Find the shortest path between any two metro stations</p>
+    
+    <div class="station-select">
+        <select id="from-station">
+            <option value="">Select departure station</option>
+        </select>
+        <select id="to-station">
+            <option value="">Select arrival station</option>
+        </select>
+        <button id="find-path">Find Path</button>
+    </div>
+
+    <div id="loading" class="loading" style="display: none;">Finding the best route...</div>
+    <div id="error" class="error" style="display: none;"></div>
+
+    <div id="result" style="display: none;">
+        <h4>Your Journey</h4>
+        <div id="path-details"></div>
+        <div>
+            <strong>Total Travel Time:</strong> <span id="time"></span> minutes
+        </div>
+    </div>
+
+    <script>
+        // Sample data
+        const stations = [
+            {id: "BL01", name: "Washermanpet", line: "Blue Line"},
+            {id: "BL02", name: "Mannadi", line: "Blue Line"},
+            {id: "BL03", name: "High Court", line: "Blue Line"},
+            {id: "BL04", name: "Central", line: "Blue Line"},
+            {id: "BL05", name: "Government Estate", line: "Blue Line"},
+            {id: "BL06", name: "LIC", line: "Blue Line"},
+            {id: "BL07", name: "Thousand Lights", line: "Blue Line"},
+            {id: "BL08", name: "AG-DMS", line: "Blue Line"},
+            {id: "GN01", name: "Central Metro", line: "Green Line"},
+            {id: "GN02", name: "LIC", line: "Green Line"},
+            {id: "GN03", name: "Thousand Lights", line: "Green Line"},
+            {id: "GN04", name: "AG-DMS", line: "Green Line"}
+        ];
+
+        // Populate station dropdowns
+        function populateStations() {
+            const fromSelect = document.getElementById('from-station');
+            const toSelect = document.getElementById('to-station');
+            
+            // Clear existing options
+            fromSelect.innerHTML = '<option value="">Select departure station</option>';
+            toSelect.innerHTML = '<option value="">Select arrival station</option>';
+            
+            // Add stations to both dropdowns
+            stations.forEach(station => {
+                const option1 = document.createElement('option');
+                option1.value = station.id;
+                option1.textContent = `${station.name} (${station.line})`;
+                
+                const option2 = option1.cloneNode(true);
+                
+                fromSelect.appendChild(option1);
+                toSelect.appendChild(option2);
+            });
+        }
+
+        // Find path function (simplified for offline use)
+        function findPath() {
+            const fromId = document.getElementById('from-station').value;
+            const toId = document.getElementById('to-station').value;
+            const loading = document.getElementById('loading');
+            const result = document.getElementById('result');
+            const error = document.getElementById('error');
+            const pathDetails = document.getElementById('path-details');
+            const timeSpan = document.getElementById('time');
+
+            // Reset UI
+            error.style.display = 'none';
+            loading.style.display = 'block';
+            result.style.display = 'none';
+
+            // Simple validation
+            if (!fromId || !toId) {
+                showError('Please select both departure and arrival stations.');
+                return;
+            }
+
+            if (fromId === toId) {
+                showError('Departure and arrival stations cannot be the same.');
+                return;
+            }
+
+            // Simulate API call delay
+            setTimeout(() => {
+                loading.style.display = 'none';
+                
+                const fromStation = stations.find(s => s.id === fromId);
+                const toStation = stations.find(s => s.id === toId);
+                
+                if (fromStation && toStation) {
+                    // Simple path simulation
+                    const time = Math.abs(parseInt(fromId.replace(/\D/g, '')) - parseInt(toId.replace(/\D/g, ''))) * 2;
+                    
+                    let pathHtml = `
+                        <div class="path-item">
+                            1. ${fromStation.name} <span style="color: #7f8c8d;">(${fromStation.line})</span>
+                        </div>
+                    `;
+                    
+                    // Add line change if needed
+                    if (fromStation.line !== toStation.line) {
+                        pathHtml += `
+                            <div class="line-change">Change to ${toStation.line}</div>
+                        `;
+                    }
+                    
+                    pathHtml += `
+                        <div class="path-item">
+                            ${fromStation.line === toStation.line ? '2' : '3'}. ${toStation.name} 
+                            <span style="color: #7f8c8d;">(${toStation.line})</span>
+                        </div>
+                    `;
+                    
+                    pathDetails.innerHTML = pathHtml;
+                    timeSpan.textContent = time;
+                    result.style.display = 'block';
+                } else {
+                    showError('One or both stations not found.');
+                }
+            }, 500);
+        }
+
+        function showError(message) {
+            const error = document.getElementById('error');
+            error.textContent = message;
+            error.style.display = 'block';
+            document.getElementById('loading').style.display = 'none';
+        }
+
+        // Initialize the page
+        document.addEventListener('DOMContentLoaded', () => {
+            populateStations();
+            document.getElementById('find-path').addEventListener('click', findPath);
+        });
+    </script>
+</body>
+</html>
